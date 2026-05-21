@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>資料庫管理系統</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 p-4 md:p-8">
+
+    <div class="max-w-6xl mx-auto">
+        <header class="mb-6">
+            <h1 class="text-2xl font-bold text-slate-900">📊 團隊共用資料庫管理系統</h1>
+            <p class="text-sm text-slate-500 mt-1">免登入，擁有此連結的所有成員皆可直接進行增刪查改 (CRUD)。</p>
+        </header>
+
+        <div class="flex flex-wrap gap-2 border-b border-slate-200 pb-3 mb-6" id="tabsHeader">
+            <button onclick="switchTab('customers')" id="btn-customers" class="tab-btn px-4 py-2 rounded-lg font-medium text-sm transition bg-slate-900 text-white shadow">👥 顧客</button>
+            <button onclick="switchTab('vendors')" id="btn-vendors" class="tab-btn px-4 py-2 rounded-lg font-medium text-sm transition bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">🏭 供應商</button>
+            <button onclick="switchTab('products')" id="btn-products" class="tab-btn px-4 py-2 rounded-lg font-medium text-sm transition bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">📦 產品</button>
+            <button onclick="switchTab('orders')" id="btn-orders" class="tab-btn px-4 py-2 rounded-lg font-medium text-sm transition bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">📋 訂單</button>
+            <button onclick="switchTab('order_details')" id="btn-order_details" class="tab-btn px-4 py-2 rounded-lg font-medium text-sm transition bg-white text-slate-600 border border-slate-200 hover:bg-slate-50">🔍 訂單填 (明細)</button>
+        </div>
+
+        <div id="tab-customers" class="tab-content block">
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-xs mb-6">
+                <h2 class="text-lg font-bold mb-4 text-slate-800">➕ 新增 顧客資料</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <input type="text" id="cust-name" placeholder="姓名" class="border border-slate-200 p-2 rounded-lg text-sm focus:outline-slate-900">
+                    <input type="text" id="cust-phone" placeholder="聯絡方式" class="border border-slate-200 p-2 rounded-lg text-sm focus:outline-slate-900">
+                    <input type="text" id="cust-id_card" placeholder="身分證字號" class="border border-slate-200 p-2 rounded-lg text-sm focus:outline-slate-900">
+                </div>
+                <button onclick="addCustomer()" class="mt-4 bg-slate-900 text-white text-sm font-medium px-4 py-2 rounded-lg hover:bg-slate-800 transition">確認新增</button>
+            </div>
+            <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
+                            <th class="p-3">會員編號 (ID)</th><th class="p-3">姓名</th><th class="p-3">聯絡方式</th><th class="p-3">身分證字號</th><th class="p-3 text-right">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-customers"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="tab-vendors" class="tab-content hidden">
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-xs mb-6">
+                <h2 class="text-lg font-bold mb-4 text-slate-800">➕ 新增 供應商資料</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <input type="text" id="vend-name" placeholder="公司名稱" class="border border-slate-200 p-2 rounded-lg text-sm focus:outline-slate-900">
+                    <input type="text" id="vend-person" placeholder="聯絡人" class="border border-slate-200 p-2 rounded-lg text-sm focus:outline-slate-900">
+                    <input type="text" id="vend-address" placeholder="地址" class="border border-slate-200 p-2 rounded-lg text-sm focus:outline-slate-900">
+                </div>
+                <button onclick="addVendor()" class="mt-4 bg-slate-900 text-white text-sm font-medium px-4 py-2 rounded-lg hover:bg-slate-800 transition">確認新增</button>
+            </div>
+            <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
+                            <th class="p-3">公司編號 (ID)</th><th class="p-3">公司名稱</th><th class="p-3">聯絡人</th><th class="p-3">地址</th><th class="p-3 text-right">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-vendors"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="tab-products" class="tab-content hidden">
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-xs mb-6">
+                <h2 class="text-lg font-bold mb-4 text-slate-800">➕ 新增 產品資料</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <input type="text" id="prod-name" placeholder="產品名稱" class="border border-slate-200 p-2 rounded-lg text-sm focus:outline-slate-900">
+                    <input type="number" id="prod-vendor" placeholder="公司編號 (廠商ID)" class="border border-slate-200 p-2 rounded-lg text-sm focus:outline-slate-900">
+                    <input type="number" id="prod-price" placeholder="單價" class="border border-slate-200 p-2 rounded-lg text-sm focus:outline-slate-900">
+                </div>
+                <button onclick="addProduct()" class="mt-4 bg-slate-900 text-white text-sm font-medium px-4 py-2 rounded-lg hover:bg-slate-800 transition">確認新增</button>
+            </div>
+            <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
+                            <th class="p-3">產品編號 (ID)</th><th class="p-3">產品名稱</th><th class="p-3">公司編號</th><th class="p-3">單價</th><th class="p-3 text-right">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-products"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="tab-orders" class="tab-content hidden">
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-xs mb-6">
+                <h2 class="text-lg font-bold mb-4 text-slate-800">➕ 新增 訂單資料</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <input type="number" id="ord-cust" placeholder="會員編號 (顧客ID)" class="border border-slate-200 p-2 rounded-lg text-sm focus:outline-slate-900">
+                    <input type="date" id="ord-date" class="border border-slate-200 p-2 rounded-lg text-sm focus:outline-slate-900">
+                </div>
+                <button onclick="addOrder()" class="mt-4 bg-slate-900 text-white text-sm font-medium px-4 py-2 rounded-lg hover:bg-slate-800 transition">確認新增</button>
+            </div>
+            <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
+                            <th class="p-3">訂單編號 (ID)</th><th class="p-3">會員編號</th><th class="p-3">訂購日期</th><th class="p-3 text-right">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-orders"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="tab-order_details" class="tab-content hidden">
+            <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-xs mb-6">
+                <h2 class="text-lg font-bold mb-4 text-slate-800">➕ 新增 訂單明細資料</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                    <input type="number" id="det-ord" placeholder="訂單編號" class="border border-slate-200 p-2 rounded-lg text-sm focus:outline-slate-900">
+                    <input type="number" id="det-prod" placeholder="產品編號" class="border border-slate-200 p-2 rounded-lg text-sm focus:outline-slate-900">
+                    <input type="number" id="det-price" placeholder="成交價" class="border border-slate-200 p-2 rounded-lg text-sm focus:outline-slate-900">
+                    <input type="number" id="det-qty" placeholder="成交量" class="border border-slate-200 p-2 rounded-lg text-sm focus:outline-slate-900">
+                </div>
+                <button onclick="addOrderDetail()" class="mt-4 bg-slate-900 text-white text-sm font-medium px-4 py-2 rounded-lg hover:bg-slate-800 transition">確認新增</button>
+            </div>
+            <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+                <table class="w-full text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold">
+                            <th class="p-3">明細編號 (ID)</th><th class="p-3">訂單編號</th><th class="p-3">產品編號</th><th class="p-3">成交價</th><th class="p-3">成交量</th><th class="p-3 text-right">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-order_details"></tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // 自動幫你填入截圖上的金鑰
+        const SUPABASE_URL = "https://evnxjchnpapofvdslzfd.supabase.co";
+        const SUPABASE_ANON_KEY = "sb_publishable_u4vNrxNdaKLx-eHasPL2RQ_vhek08gB";
+
+        // 初始化 Supabase
+        const supabase = @supabase/supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        // 頁面載入自動讀取第一張表
+        window.onload = () => {
+            document.getElementById('ord-date').valueAsDate = new Date();
+            loadData('customers');
+        };
+
+        // 切換分頁 UI 邏輯
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.replace('block', 'hidden'));
+            document.getElementById(`tab-${tabName}`).classList.replace('hidden', 'block');
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.className = "tab-btn px-4 py-2 rounded-lg font-medium text-sm transition bg-white text-slate-600 border border-slate-200 hover:bg-slate-50";
+            });
+            document.getElementById(`btn-${tabName}`).className = "tab-btn px-4 py-2 rounded-lg font-medium text-sm transition bg-slate-900 text-white shadow";
+            loadData(tabName);
+        }
+
+        // 統一錯誤提示
+        function handleError(error, action) {
+            if (error) { alert(`${action}失敗，請檢查欄位格式或外鍵約束關係是否正確！\n錯誤訊息: ${error.message}`); return true; }
+            return false;
+        }
+
+        // ==================== 讀取資料 (Read) ====================
+        async function loadData(table) {
+            const { data, error } = await supabase.from(table).select('*').order('id', { ascending: true });
+            if (error) return alert('載入失敗: ' + error.message);
+            const tbody = document.getElementById(`table-${table}`);
+            tbody.innerHTML = '';
+            
+            data.forEach(item => {
+                let rowsHtml = `<td class="p-3 font-medium text-slate-500">#${item.id}</td>`;
+                if (table === 'customers') rowsHtml += `<td class="p-3">${item.name}</td><td class="p-3">${item.phone || '-'}</td><td class="p-3">${item.id_card}</td>`;
+                if (table === 'vendors') rowsHtml += `<td class="p-3">${item.company_name}</td><td class="p-3">${item.contact_person || '-'}</td><td class="p-3">${item.address || '-'}</td>`;
+                if (table === 'products') rowsHtml += `<td class="p-3">${item.product_name}</td><td class="p-3">#${item.vendor_id}</td><td class="p-3">$${item.price}</td>`;
+                if (table === 'orders') rowsHtml += `<td class="p-3">#${item.customer_id}</td><td class="p-3">${item.order_date}</td>`;
+                if (table === 'order_details') rowsHtml += `<td class="p-3">#${item.order_id}</td><td class="p-3">#${item.product_id}</td><td class="p-3">$${item.price}</td><td class="p-3">${item.quantity} 個</td>`;
+                
+                rowsHtml += `
+                    <td class="p-3 text-right">
+                        <button onclick="editData('${table}', ${item.id}, ${navigator.userAgent.includes('Mobile') ? 'null' : 'this'})" class="text-blue-600 hover:text-blue-800 font-medium mr-3">修改</button>
+                        <button onclick="deleteData('${table}', ${item.id})" class="text-red-500 hover:text-red-700 font-medium">刪除</button>
+                    </td>
+                `;
+                tbody.innerHTML += `<tr class="border-b border-slate-100 hover:bg-slate-50 transition">${rowsHtml}</tr>`;
+            });
+        }
+
+        // ==================== 新增資料 (Create) ====================
+        async function addCustomer() {
+            const name = document.getElementById('cust-name').value;
+            const phone = document.getElementById('cust-phone').value;
+            const id_card = document.getElementById('cust-id_card').value;
+            if(!name || !id_card) return alert('姓名與身分證為必填！');
+            const { error } = await supabase.from('customers').insert([{ name, phone, id_card }]);
+            if (!handleError(error, '新增')) { ['cust-name','cust-phone','cust-id_card'].forEach(id=>document.getElementById(id).value=''); loadData('customers'); }
+        }
+
+        async function addVendor() {
+            const company_name = document.getElementById('vend-name').value;
+            const contact_person = document.getElementById('vend-person').value;
+            const address = document.getElementById('vend-address').value;
+            if(!company_name) return alert('公司名稱為必填！');
+            const { error } = await supabase.from('vendors').insert([{ company_name, contact_person, address }]);
+            if (!handleError(error, '新增')) { ['vend-name','vend-person','vend-address'].forEach(id=>document.getElementById(id).value=''); loadData('vendors'); }
+        }
+
+        async function addProduct() {
+            const product_name = document.getElementById('prod-name').value;
+            const vendor_id = document.getElementById('prod-vendor').value;
+            const price = document.getElementById('prod-price').value;
+            if(!product_name || !vendor_id || !price) return alert('所有欄位皆為必填！');
+            const { error } = await supabase.from('products').insert([{ product_name, vendor_id: parseInt(vendor_id), price: parseFloat(price) }]);
+            if (!handleError(error, '新增')) { ['prod-name','prod-vendor','prod-price'].forEach(id=>document.getElementById(id).value=''); loadData('products'); }
+        }
+
+        async function addOrder() {
+            const customer_id = document.getElementById('ord-cust').value;
+            const order_date = document.getElementById('ord-date').value;
+            if(!customer_id || !order_date) return alert('所有欄位皆為必填！');
+            const { error } = await supabase.from('orders').insert([{ customer_id: parseInt(customer_id), order_date }]);
+            if (!handleError(error, '新增')) { document.getElementById('ord-cust').value=''; loadData('orders'); }
+        }
+
+        async function addOrderDetail() {
+            const order_id = document.getElementById('det-ord').value;
+            const product_id = document.getElementById('det-prod').value;
+            const price = document.getElementById('det-price').value;
+            const quantity = document.getElementById('det-qty').value;
+            if(!order_id || !product_id || !price || !quantity) return alert('所有欄位皆為必填！');
+            const { error } = await supabase.from('order_details').insert([{ order_id: parseInt(order_id), product_id: parseInt(product_id), price: parseFloat(price), quantity: parseInt(quantity) }]);
+            if (!handleError(error, '新增')) { ['det-ord','det-prod','det-price','det-qty'].forEach(id=>document.getElementById(id).value=''); loadData('order_details'); }
+        }
+
+        // ==================== 刪除資料 (Delete) ====================
+        async function deleteData(table, id) {
+            if (!confirm('確定要刪除這筆資料嗎？(若有外鍵連動，相關數據也會一併被移除)')) return;
+            const { error } = await supabase.from(table).delete().eq('id', id);
+            if (!handleError(error, '刪除')) loadData(table);
+        }
+
+        // ==================== 修改資料 (Update) ====================
+        async function editData(table, id, btnEl) {
+            let updateData = {};
+            if (table === 'customers') {
+                const name = prompt('輸入新的姓名：'); if (name === null) return;
+                const phone = prompt('輸入新的聯絡方式：'); if (phone === null) return;
+                updateData = { name, phone };
+            } else if (table === 'vendors') {
+                const company_name = prompt('輸入新的公司名稱：'); if (company_name === null) return;
+                const contact_person = prompt('輸入新的聯絡人：'); if (contact_person === null) return;
+                updateData = { company_name, contact_person };
+            } else if (table === 'products') {
+                const product_name = prompt('輸入新的產品名稱：'); if (product_name === null) return;
+                const price = prompt('輸入新的單價：'); if (price === null) return;
+                updateData = { product_name, price: parseFloat(price) };
+            } else if (table === 'orders') {
+                const order_date = prompt('輸入新的日期 (YYYY-MM-DD)：'); if (order_date === null) return;
+                updateData = { order_date };
+            } else if (table === 'order_details') {
+                const price = prompt('輸入新的成交價：'); if (price === null) return;
+                const quantity = prompt('輸入新的成交量：'); if (quantity === null) return;
+                updateData = { price: parseFloat(price), quantity: parseInt(quantity) };
+            }
+            
+            const { error } = await supabase.from(table).update(updateData).eq('id', id);
+            if (!handleError(error, '修改')) loadData(table);
+        }
+    </script>
+</body>
+</html>
